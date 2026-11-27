@@ -1,4 +1,6 @@
-# Home Assistant Blueprints（日本語）
+# Home Assistant ブループリント集（個人制作・非公式）
+
+これは Home Assistant 公式のものではなく、個人が制作・公開しているブループリント集です。
 
 実運用で磨いた Home Assistant のブループリント集です。
 「しきい値を超えたらON」だけではない、実生活で破綻しない設計
