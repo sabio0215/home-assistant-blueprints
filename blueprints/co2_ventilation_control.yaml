@@ -1,0 +1,154 @@
+blueprint:
+  name: CO2連動換気コントロール（ヒステリシス＋最大運転＋クールダウン）
+  description: >
+    CO2濃度がしきい値を一定時間超えたら換気扇をONにし、十分下がったらOFFにする
+    ブループリント。単純なON/OFFと違い、(1)しきい値の上下に幅を持たせる
+    ヒステリシス、(2)連続運転の上限、(3)停止後のクールダウンを備え、
+    チャタリング（短時間のON/OFF繰り返し）と回しっぱなしを防ぎます。
+  domain: automation
+  source_url: https://github.com/sabio0215/home-assistant-blueprints/blob/main/blueprints/co2_ventilation_control.yaml
+  input:
+    co2_sensor:
+      name: CO2センサー
+      description: CO2濃度を計測するセンサー（ppm）
+      selector:
+        entity:
+          domain: sensor
+          device_class: carbon_dioxide
+    fan_entity:
+      name: 換気扇（スイッチまたはファン）
+      description: 制御対象の換気扇。switch または fan ドメインのエンティティ
+      selector:
+        entity:
+          domain:
+            - switch
+            - fan
+    on_threshold:
+      name: ONしきい値（ppm）
+      description: この濃度を「ON持続時間」超え続けたら換気を開始する
+      default: 1000
+      selector:
+        number:
+          min: 600
+          max: 2500
+          step: 50
+          unit_of_measurement: ppm
+          mode: box
+    on_duration:
+      name: ON持続時間（分）
+      description: 一時的な上昇では作動させないための持続条件
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    off_threshold:
+      name: OFFしきい値（ppm）
+      description: この濃度を「OFF持続時間」下回り続けたら換気を止める。ONしきい値より低く設定すること
+      default: 800
+      selector:
+        number:
+          min: 400
+          max: 2000
+          step: 50
+          unit_of_measurement: ppm
+          mode: box
+    off_duration:
+      name: OFF持続時間（分）
+      default: 5
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    max_run:
+      name: 連続運転の上限（分）
+      description: CO2が下がらない場合でも、この時間でいったん停止する（0で無制限）
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 240
+          step: 5
+          unit_of_measurement: min
+          mode: box
+    cooldown:
+      name: クールダウン（分）
+      description: 停止後、この時間が経つまでは再起動しない
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 180
+          step: 5
+          unit_of_measurement: min
+          mode: box
+
+variables:
+  fan_entity: !input fan_entity
+  cooldown_min: !input cooldown
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input co2_sensor
+    above: !input on_threshold
+    for:
+      minutes: !input on_duration
+    id: co2_high
+  - platform: numeric_state
+    entity_id: !input co2_sensor
+    below: !input off_threshold
+    for:
+      minutes: !input off_duration
+    id: co2_low
+  - platform: state
+    entity_id: !input fan_entity
+    to: "on"
+    for:
+      minutes: !input max_run
+    id: max_run_reached
+
+condition: []
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: co2_high
+          - condition: state
+            entity_id: !input fan_entity
+            state: "off"
+          # クールダウン: 前回の状態変化から cooldown 分が経過していること
+          - condition: template
+            value_template: >
+              {{ cooldown_min == 0 or
+                 (now() - states[fan_entity].last_changed).total_seconds() >= cooldown_min * 60 }}
+        sequence:
+          - service: homeassistant.turn_on
+            target:
+              entity_id: !input fan_entity
+      - conditions:
+          - condition: trigger
+            id: co2_low
+          - condition: state
+            entity_id: !input fan_entity
+            state: "on"
+        sequence:
+          - service: homeassistant.turn_off
+            target:
+              entity_id: !input fan_entity
+      - conditions:
+          - condition: trigger
+            id: max_run_reached
+        sequence:
+          - service: homeassistant.turn_off
+            target:
+              entity_id: !input fan_entity
+
+mode: single
+max_exceeded: silent

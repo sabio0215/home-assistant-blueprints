@@ -1,0 +1,19 @@
+利用条件 / Terms of Use
+
+このリポジトリで無料公開しているブループリント（YAMLファイル）について：
+
+1. 個人利用（自分のHome Assistant環境での利用）は自由です。改変も自由です。
+2. 再配布する場合は、出典としてこのリポジトリへのリンクを明記してください。
+3. 無料公開分の内容を、そのまま有料で販売することは禁止します。
+4. 本ブループリントの利用によって生じた損害について、作者は責任を負いません。
+   導入前に動作を確認してから本運用してください。
+
+有料版（レシピ集など）には、別途その商品の利用条件が適用されます。
+
+---
+
+For the blueprints published free of charge in this repository:
+personal use and modification are free; redistribution requires
+attribution (a link to this repository); reselling the free content
+as-is is prohibited; no warranty is provided. Paid products are
+governed by their own terms.
